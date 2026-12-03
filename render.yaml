@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: skinpop-qq-relay
+    runtime: node
+    branch: codex/qq-relay-render
+    plan: free
+    buildCommand: node --check server.mjs
+    startCommand: node server.mjs
+    healthCheckPath: /healthz
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: QQ_APP_ID
+        value: "1906605388"
+      - key: QQ_SANDBOX
+        value: "1"
+      - key: QQ_APP_SECRET
+        sync: false
+      - key: SKINPOP_WORKER_TOKEN
+        sync: false
