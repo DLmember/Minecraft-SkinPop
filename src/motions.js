@@ -56,6 +56,11 @@ export function applyPose(viewer, sword, id, phase) {
   resetEating(viewer);
   const player = viewer.playerObject;
   const skin = player.skin;
+  if(player.cape.parent!==skin.body){
+    skin.body.add(player.cape);
+    player.cape.position.set(0,6,-2.35);
+  }
+  player.cape.rotation.x=.16+(id==='walk'?.12*(1-Math.cos(phase*Math.PI*4)):0);
   skin.resetJoints();
   skin.body.position.x = 0;
   skin.head.position.x = 0;

@@ -1,7 +1,7 @@
 import './style.css';
 import { SkinViewer } from 'skinview3d';
 import { makeDemoSkin } from './demo.js';
-import { lookupAccount, loadSkinImage } from './api.js';
+import { accountCape, lookupAccount, loadSkinImage } from './api.js';
 import { motions, createSword, applyPose, configureCamera, motionIllustration } from './motions.js';
 import { exportGif } from './export.js';
 import { zipSync } from 'fflate';
@@ -146,7 +146,11 @@ $('#account-form').addEventListener('submit',async event=>{
     const account=await lookupAccount(name);
     const image=account.image;
     if(sequence!==loadSequence)return;
+    const cape=await accountCape(account).catch(()=>null);
+    if(sequence!==loadSequence)return;
     viewer.loadSkin(image,{model:account.model});
+    state.accountCape=cape;
+    refreshCape();
     state.skin=image; state.detectedModel=account.model; state.name=account.name;
     $('#model').value='auto'; viewer.playerObject.skin.setOuterLayerVisible($('#outer-layer').checked);
     $('#player-name').textContent=account.name; updateModelBadge(); invalidate();
@@ -163,6 +167,7 @@ $('#skin-file').addEventListener('change',async event=>{
     const image=await loadSkinImage(file);
     if(sequence!==loadSequence)return;
     viewer.loadSkin(image,{model:'auto-detect'});
+    state.accountCape=null;refreshCape();
     state.skin=image; state.detectedModel=viewer.playerObject.skin.modelType;
     state.name=file.name.replace(/\.png$/i,'').slice(0,30) || '我的皮肤'; $('#model').value='auto';
     viewer.playerObject.skin.setOuterLayerVisible($('#outer-layer').checked);
@@ -171,6 +176,12 @@ $('#skin-file').addEventListener('change',async event=>{
   } catch(error) {if(sequence===loadSequence)accountStatus(error.message,true);}
   finally {event.target.value=''; if(sequence===loadSequence){state.querying=false;$('#lookup').disabled=false;$('#lookup span:nth-child(2)').textContent='获取皮肤';updateGenerate();}}
 });
+function refreshCape(){
+  state.cape=$('#show-cape').checked ? state.accountCape??null : null;
+  viewer?.loadCape(state.cape);
+  invalidate();
+}
+$('#show-cape').addEventListener('change',refreshCape);
 $('#model').addEventListener('change',()=>{if(!viewer)return;viewer.playerObject.skin.modelType=effectiveModel();updateModelBadge();invalidate();});
 $('#outer-layer').addEventListener('change',()=>{if(!viewer)return;viewer.playerObject.skin.setOuterLayerVisible($('#outer-layer').checked);updateModelBadge();invalidate();});
 document.querySelectorAll('.swatch').forEach(button=>button.addEventListener('click',()=>{
@@ -226,7 +237,7 @@ $('#generate').addEventListener('click',async()=>{
   const size=Number($('#resolution').value),fps=Number($('#fps').value),duration=durations[state.motion];
   const version=state.version;
   try {
-    const blob=await exportGif({skin:state.skin,model:effectiveModel(),outer:$('#outer-layer').checked,motion:state.motion,background:state.background,size,fps,duration,camera:viewer.camera,signal:exportController.signal,onProgress:(value,label)=>{$('#generate').style.setProperty('--progress',value+'%');$('#generate span:nth-child(2)').textContent=`${label} · ${value}%`;$('#progress').value=value;$('#progress-label').textContent=`${label} · ${value}%`;}});
+    const blob=await exportGif({skin:state.skin,cape:state.cape,model:effectiveModel(),outer:$('#outer-layer').checked,motion:state.motion,background:state.background,size,fps,duration,camera:viewer.camera,signal:exportController.signal,onProgress:(value,label)=>{$('#generate').style.setProperty('--progress',value+'%');$('#generate span:nth-child(2)').textContent=`${label} · ${value}%`;$('#progress').value=value;$('#progress-label').textContent=`${label} · ${value}%`;}});
     if(state.resultUrl)URL.revokeObjectURL(state.resultUrl);
     state.resultUrl=URL.createObjectURL(blob);state.resultVersion=version;
     const timing=motionTiming(state.motion,fps,duration);
@@ -252,7 +263,7 @@ $('#download-all').addEventListener('click',async()=>{
   state.batchController=new AbortController();const files={};const wanted=motions;
   const signal=state.batchController.signal;
   const checkAbort=()=>{if(signal.aborted)throw new DOMException('生成已取消','AbortError');};
-  const settings={skin:state.skin,model:effectiveModel(),outer:$('#outer-layer').checked,background:state.background,size:Number($('#resolution').value),fps:Number($('#fps').value)};
+  const settings={skin:state.skin,cape:state.cape,model:effectiveModel(),outer:$('#outer-layer').checked,background:state.background,size:Number($('#resolution').value),fps:Number($('#fps').value)};
   const batchDurations={...durations};
   const prefix=`SkinPop-${state.name.replace(/[^a-zA-Z0-9_\u4e00-\u9fa5-]/g,'_')}`;
   $('#zip-download').hidden=true;

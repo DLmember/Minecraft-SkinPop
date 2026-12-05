@@ -7,9 +7,10 @@ async function request(url, signal) {
   return response;
 }
 const json=async(url,signal)=>(await request(url,signal)).json();
-function skinAccount(name,uuid,source,skin){
+function skinAccount(name,uuid,source,textures){
+  const skin=textures.SKIN;
   if(!skin?.url)throw new Error('没有可用的皮肤信息');
-  return {name,uuid,source,model:skin.metadata?.model==='slim'?'slim':'default',url:skin.url.replace(/^http:/,'https:')};
+  return {name,uuid,source,capeUrl:textures.CAPE?.url??null,model:skin.metadata?.model==='slim'?'slim':'default',url:skin.url.replace(/^http:/,'https:')};
 }
 const providers=[
   {delay:0,async run(name,signal){
@@ -24,20 +25,20 @@ const providers=[
     const profile=await json('https://sessionserver.mojang.com/session/minecraft/profile/'+account.id,signal);
     const property=profile.properties?.find(p=>p.name==='textures');
     if(!property)throw new Error('没有可用的皮肤信息');
-    return skinAccount(account.name,account.id,'Mojang',JSON.parse(atob(property.value)).textures?.SKIN);
+    return skinAccount(account.name,account.id,'Mojang',JSON.parse(atob(property.value)).textures);
   }},
   {delay:600,async run(name,signal){
     const account=await json('https://api.ashcon.app/mojang/v2/user/'+encodeURIComponent(name),signal);
     const skin=account.textures?.skin;
     if(!skin)throw new Error('没有可用的皮肤信息');
-    return {name:account.username,uuid:account.uuid,source:'Ashcon 兼容查询',model:account.textures.slim?'slim':'default',url:skin.data?'data:image/png;base64,'+skin.data:skin.url?.replace(/^http:/,'https:')};
+    return {name:account.username,uuid:account.uuid,source:'Ashcon 兼容查询',capeUrl:account.textures.cape?.url??null,model:account.textures.slim?'slim':'default',url:skin.data?'data:image/png;base64,'+skin.data:skin.url?.replace(/^http:/,'https:')};
   }},
   {delay:1000,async run(name,signal){
     const account=await json('https://api.minetools.eu/uuid/'+encodeURIComponent(name),signal);
     if(account.status==='ERR'&&!account.id)throw new AccountNotFound('没有找到这个正版账号，请检查游戏名。');
     if(!account.id)throw new Error('兼容查询暂不可用');
     const profile=await json('https://api.minetools.eu/profile/'+account.id,signal);
-    return skinAccount(account.name,account.id,'Minetools 兼容查询',profile.decoded?.textures?.SKIN);
+    return skinAccount(account.name,account.id,'Minetools 兼容查询',profile.decoded?.textures);
   }},
 ];
 
@@ -95,4 +96,22 @@ export async function loadSkinImage(source, signal) {
     if (error.name === 'EncodingError') throw new Error('无法读取图片，请选择有效的 PNG 皮肤。');
     throw error;
   } finally { URL.revokeObjectURL(url); }
+}
+
+export async function accountCape(account){
+  const signal=AbortSignal.timeout(4500);
+  let url=account.capeUrl;
+  if(url===undefined && account.uuid){
+    const id=account.uuid.replaceAll('-','');
+    if(!/^[a-f0-9]{32}$/i.test(id))return null;
+    const profile=await json('https://sessionserver.mojang.com/session/minecraft/profile/'+id,signal);
+    const property=profile.properties?.find(p=>p.name==='textures');
+    if(property)url=JSON.parse(atob(property.value)).textures?.CAPE?.url;
+  }
+  if(!/^https?:\/\/textures\.minecraft\.net\/texture\/[0-9a-f]+$/i.test(url||''))return null;
+  const response=await request(url.replace(/^http:/,'https:'),signal);
+  const bitmap=await createImageBitmap(await response.blob());
+  const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
+  canvas.getContext('2d').drawImage(bitmap,0,0);bitmap.close();
+  return canvas;
 }

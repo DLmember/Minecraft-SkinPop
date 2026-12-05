@@ -5,7 +5,7 @@ import { fitExportCamera, refineExportFraming } from './framing.js';
 import { prepareEffects } from './effects.js';
 import { motionTiming } from './timing.js';
 
-export async function exportGif({ skin, model, outer, motion, background, size, fps, duration, camera, signal, onProgress }) {
+export async function exportGif({ skin, cape, model, outer, motion, background, size, fps, duration, camera, signal, onProgress }) {
   let viewer;
   const abortError=()=>new DOMException('生成已取消','AbortError');
   const checkAbort=()=>{if(signal.aborted)throw abortError();};
@@ -13,6 +13,7 @@ export async function exportGif({ skin, model, outer, motion, background, size, 
     checkAbort();
     const transparent=background==='transparent';
     viewer=new SkinViewer({width:size,height:size,pixelRatio:1,renderPaused:true,preserveDrawingBuffer:true,enableControls:false,fov:40,skin,model});
+    if(cape)await viewer.loadCape(cape);
     viewer.playerObject.skin.setOuterLayerVisible(outer);viewer.camera.quaternion.copy(camera.quaternion);
     const sword=createSword();viewer.playerObject.skin.rightArm.add(sword);
     await prepareEffects(viewer,motion);
