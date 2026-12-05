@@ -1,6 +1,7 @@
 import './style.css';
 import { SkinViewer } from 'skinview3d';
 import { makeDemoSkin } from './demo.js';
+import capes from "./assets/capes.json";
 import { accountCape, lookupAccount, loadSkinImage } from './api.js';
 import { motions, createSword, applyPose, configureCamera, motionIllustration } from './motions.js';
 import { exportGif } from './export.js';
@@ -146,7 +147,8 @@ $('#account-form').addEventListener('submit',async event=>{
     const account=await lookupAccount(name);
     const image=account.image;
     if(sequence!==loadSequence)return;
-    const cape=await accountCape(account).catch(()=>null);
+    let capeFailed=false;
+    const cape=await accountCape(account).catch(()=>{capeFailed=true;return null;});
     if(sequence!==loadSequence)return;
     viewer.loadSkin(image,{model:account.model});
     state.accountCape=cape;
@@ -154,7 +156,7 @@ $('#account-form').addEventListener('submit',async event=>{
     state.skin=image; state.detectedModel=account.model; state.name=account.name;
     $('#model').value='auto'; viewer.playerObject.skin.setOuterLayerVisible($('#outer-layer').checked);
     $('#player-name').textContent=account.name; updateModelBadge(); invalidate();
-    accountStatus(`已加载 ${account.name} · ${account.source}`); toast('皮肤已加载。');
+    accountStatus(`已加载 ${account.name} · ${account.source} · ${capeFailed?'披风查询失败':cape?'已读取账号披风':'账号未显示披风'}`); toast('皮肤已加载。');
   } catch(error) { if(sequence===loadSequence)accountStatus(error.message,true); }
   finally { if(sequence===loadSequence){state.querying=false;$('#lookup').disabled=false;$('#lookup span:nth-child(2)').textContent='获取皮肤';updateGenerate();} }
 });
@@ -176,11 +178,25 @@ $('#skin-file').addEventListener('change',async event=>{
   } catch(error) {if(sequence===loadSequence)accountStatus(error.message,true);}
   finally {event.target.value=''; if(sequence===loadSequence){state.querying=false;$('#lookup').disabled=false;$('#lookup span:nth-child(2)').textContent='获取皮肤';updateGenerate();}}
 });
-function refreshCape(){
+const capeChoice=$('#cape-choice');
+for(const [i,cape] of capes.entries())capeChoice.add(new Option(cape.name,String(i)));
+let capeRevision=0;
+async function refreshCape(){
+  const rev=++capeRevision;
+  const enabled=$('#show-cape').checked;
+  $('#cape-row').hidden=!enabled;
+  const custom=enabled && capeChoice.value!=='account' ? capes[Number(capeChoice.value)].url : null;
+  if(custom){
+    state.cape=custom;invalidate();
+    const img=new Image();img.src=custom;await img.decode();
+    if(rev===capeRevision)viewer?.loadCape(img);
+    return;
+  }
   state.cape=$('#show-cape').checked ? state.accountCape??null : null;
   viewer?.loadCape(state.cape);
   invalidate();
 }
+capeChoice.addEventListener('change',refreshCape);
 $('#show-cape').addEventListener('change',refreshCape);
 $('#model').addEventListener('change',()=>{if(!viewer)return;viewer.playerObject.skin.modelType=effectiveModel();updateModelBadge();invalidate();});
 $('#outer-layer').addEventListener('change',()=>{if(!viewer)return;viewer.playerObject.skin.setOuterLayerVisible($('#outer-layer').checked);updateModelBadge();invalidate();});
