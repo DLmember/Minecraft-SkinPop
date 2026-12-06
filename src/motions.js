@@ -7,6 +7,7 @@ import { resetEating, applyEating } from './eating.js';
 
 export const motions = [
   { id: 'spin', title: '全身旋转', subtitle: '平视 · 360°', caption: '全身水平旋转', camera: [0, 0, 63], target: [0, 0, 0] },
+  { id: 'armspin', title: '旋转甩手', subtitle: '平视 · 双臂甩动', camera: [0, 0, 63], target: [0, 0, 0] },
   { id: 'head', title: '头部旋转', subtitle: '俯视 · 360°', caption: '斜上方俯视头部', camera: [14, 26, 23], target: [0, 12, 0] },
   { id: 'walk', title: '行走', subtitle: '侧视 · 循环', caption: '斜侧方行走', camera: [36, 0, 58], target: [0, 0, 0] },
   { id: 'slash', title: '钻石剑跳劈', subtitle: '侧视 · 跳跃攻击', caption: '持钻石剑跳跃攻击', camera: [40, 3, 66], target: [0, 3, 0] },
@@ -88,7 +89,16 @@ export function applyPose(viewer, sword, id, phase) {
     skin.head.rotation.x=-.12+triangle*.55;
     return;
   }
-  if (id === 'spin' || id === 'head') { player.rotation.y = angle; return; }
+  if (id === 'spin' || id === 'armspin' || id === 'head') {
+    player.rotation.y = angle;
+    if (id === 'armspin') {
+      // Both hands rise outwards on the first half turn and drop on the return.
+      const lift = Math.PI * .94 * (1 - Math.abs(2 * phase - 1));
+      skin.leftArm.rotation.z = lift;
+      skin.rightArm.rotation.z = -lift;
+    }
+    return;
+  }
   if (id === 'squash') {
     player.rotation.y = angle;
     player.scale.y = .7 + .3*Math.cos(angle);
@@ -143,6 +153,7 @@ export function motionIllustration(id) {
     revive: person + '<path d="M12 39V15m-6 6 6-6 6 6" fill="none" stroke="#8eafd5" stroke-width="3" stroke-linejoin="round"/><path d="M44 49h8v-7h6" fill="none" stroke="#c5cfdf" stroke-width="4"/>',
     explode: '<path d="m32 6 5 14 15-7-7 15 16 5-16 5 7 15-15-7-5 14-5-14-15 7 7-15L3 33l16-5-7-15 15 7Z" fill="#c4d6ee"/><path d="m32 18 5 11 12 4-12 5-5 11-5-11-11-5 11-4Z" fill="#8aafdF"/>',
     squash: `<g transform="translate(0 22) scale(1 .6)">${person}</g><path d="M9 15v32m-3-29 3-3 3 3m-6 26 3 3 3-3" stroke="#9ab9de" stroke-width="2"/>`,
+    armspin: person + '<path d="M8 31l7-11 6 5m24 0 6-5 7 11" fill="none" stroke="#789cc9" stroke-width="4"/><path d="M7 46q24 15 51-1l-4 6" fill="none" stroke="#a8c4e8" stroke-width="2"/>',
     spin: person + '<path d="M13 40c-15 11 45 18 45 2m-5-2 5 2-3 5" fill="none" stroke="#a8c4e8" stroke-width="2"/>',
     head: '<g transform="translate(5 2)"><path d="m12 17 19-10 19 10-19 10z" fill="#c5dcf4"/><path d="m12 17 19 10v24L12 41z" fill="#a2c3e9"/><path d="m31 27 19-10v24L31 51z" fill="#769dcf"/><path d="M18 29v5m8-1v5" stroke="#547ca9" stroke-width="3"/></g><path d="M9 39c-8 13 42 19 49 7m-4-1 4 1-1 4" fill="none" stroke="#a8c4e8" stroke-width="2"/>',
     walk: `<g transform="rotate(-6 32 30)">${person}</g><path d="m10 28 5-1m-8 7h7m36 8 5 2" stroke="#b4cce9" stroke-width="2"/>`,
