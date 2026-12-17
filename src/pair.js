@@ -47,12 +47,18 @@ export function posePair(viewer,phase){
     player.position.set(side*(halfWidth(player)+gap/2),0,0);
     player.rotation.y=-side*yaw;
     player.skin.head.rotation.x=.065;
-    const paths=[[side*2,side*8,-12,19,.09],[side*9,side*7,5,23,.26],[-side*7,-side*6,5,22,.21],[3,-3,12,23,.79]];
-    paths.forEach(([x0,x1,y0,y1,offset],j)=>{
+    // Side trails clear the hat before reaching the chin. The inner trails
+    // start above the crown, where there is room even for two slim players.
+    const paths=[[.09,-12,20],[.26,4,23],[.21,19.5,25],[.79,19.5,25]];
+    paths.forEach(([offset,y0,y1],j)=>{
       const h=hearts[i*4+j],t=(phase+offset+i*.016)%1;
       const size=Math.min(1,t*9,(1-t)*9)*(.61+.2*t);
       h.scale.setScalar(size);
-      h.position.set(player.position.x+x0+(x1-x0)*t+Math.sin(t*6.28+j)*.85,y0+(y1-y0)*t, j===0?6:5);
+      const y=y0+(y1-y0)*t;
+      const drift=Math.sin(t*Math.PI*2+j)*.65;
+      const lift=Math.min(1,t/.50);
+      const x=[2+8.6*lift*lift*(3-2*lift),10.8-t*.5,-3.3+1.2*t,2+2*t][j];
+      h.position.set(player.position.x+side*(x+drift),y,j===0?6:1);
       h.quaternion.copy(viewer.camera.quaternion);
     });
   }
