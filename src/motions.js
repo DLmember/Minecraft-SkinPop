@@ -10,6 +10,7 @@ export const motions = [
   { id: 'spin', title: '全身旋转', subtitle: '平视 · 360°', caption: '全身水平旋转', camera: [0, 0, 63], target: [0, 0, 0] },
   { id: 'armspin', title: '旋转甩手', subtitle: '平视 · 双臂甩动', camera: [0, 0, 63], target: [0, 0, 0] },
   { id: 'head', title: '头部旋转', subtitle: '俯视 · 360°', caption: '斜上方俯视头部', camera: [14, 26, 23], target: [0, 12, 0] },
+  {id:'dance',title:'猪灵跳舞',subtitle:'正视 · 庆祝舞',camera:[0,0,63],target:[0,0,0]},
   { id: 'walk', title: '行走', subtitle: '侧视 · 循环', caption: '斜侧方行走', camera: [36, 0, 58], target: [0, 0, 0] },
   { id: 'slash', title: '钻石剑跳劈', subtitle: '侧视 · 跳跃攻击', caption: '持钻石剑跳跃攻击', camera: [40, 3, 66], target: [0, 3, 0] },
   { id: 'waist', title: '扭腰', subtitle: '潜行 · 左右摆动', camera: [28, 0, 62], target: [0, 0, 0] },
@@ -84,6 +85,18 @@ export function applyPose(viewer, sword, id, phase) {
   if(viewer.pair)viewer.pair.group.visible=isPair(id);
   if(isPair(id) && viewer.pair){posePair(viewer,phase,id);return;}
   const angle = phase * TAU;
+  if(id==='dance'){
+    // Java 26.2 celebration, mapped from downward Y to the viewer's upward Y.
+    const beat=Math.sin(4*angle);
+    const spread=(70+10*Math.cos(4*angle))*Math.PI/180;
+    skin.head.position.set(Math.sin(angle),-.4-beat,0);
+    skin.body.position.y-=.35*beat;
+    skin.rightArm.position.y+=.5-.5*beat;
+    skin.leftArm.position.y-=.5+.5*beat;
+    skin.rightArm.rotation.z=-spread;
+    skin.leftArm.rotation.z=spread;
+    return;
+  }
   if(id==='waist'){applyWaist(skin,phase);return;}
   if(id==='eat'){applyEating(viewer,phase);return;}
   if(id==='death'){applyDeath(viewer,phase);return;}
@@ -167,6 +180,7 @@ export function motionIllustration(id) {
     revive: person + '<path d="M12 39V15m-6 6 6-6 6 6" fill="none" stroke="#8eafd5" stroke-width="3" stroke-linejoin="round"/><path d="M44 49h8v-7h6" fill="none" stroke="#c5cfdf" stroke-width="4"/>',
     explode: '<path d="m32 6 5 14 15-7-7 15 16 5-16 5 7 15-15-7-5 14-5-14-15 7 7-15L3 33l16-5-7-15 15 7Z" fill="#c4d6ee"/><path d="m32 18 5 11 12 4-12 5-5 11-5-11-11-5 11-4Z" fill="#8aafdF"/>',
     squash: `<g transform="translate(0 22) scale(1 .6)">${person}</g><path d="M9 15v32m-3-29 3-3 3 3m-6 26 3 3 3-3" stroke="#9ab9de" stroke-width="2"/>`,
+    dance: '<g transform="translate(2 0) rotate(-4 32 25)">'+person+'</g><path d="M6 32l17-6m18 0 17 6" stroke="#79a5d9" stroke-width="7"/><path d="M8 19V9l8-2v9M50 15V6l7 3" fill="none" stroke="#69bfc4" stroke-width="3"/><circle cx="6" cy="19" r="3" fill="#69bfc4"/><circle cx="48" cy="15" r="3" fill="#69bfc4"/>',
     armspin: person + '<path d="M8 31l7-11 6 5m24 0 6-5 7 11" fill="none" stroke="#789cc9" stroke-width="4"/><path d="M7 46q24 15 51-1l-4 6" fill="none" stroke="#a8c4e8" stroke-width="2"/>',
     spin: person + '<path d="M13 40c-15 11 45 18 45 2m-5-2 5 2-3 5" fill="none" stroke="#a8c4e8" stroke-width="2"/>',
     head: '<g transform="translate(5 2)"><path d="m12 17 19-10 19 10-19 10z" fill="#c5dcf4"/><path d="m12 17 19 10v24L12 41z" fill="#a2c3e9"/><path d="m31 27 19-10v24L31 51z" fill="#769dcf"/><path d="M18 29v5m8-1v5" stroke="#547ca9" stroke-width="3"/></g><path d="M9 39c-8 13 42 19 49 7m-4-1 4 1-1 4" fill="none" stroke="#a8c4e8" stroke-width="2"/>',

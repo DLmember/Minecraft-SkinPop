@@ -114,6 +114,11 @@ function selectMotion(id) {
   else viewer.playerObject.skin.modelType=effectiveModel();
   $('#player-name').textContent=displayName();
   updateModelBadge();
+  $('#dance-speed')?.remove();
+  if(id==='dance'){
+    const speed=new Option('原版速度 · 1.885 秒',String(Math.PI*.6));
+    speed.id='dance-speed';$('#duration').add(speed);
+  }
   $('#duration').value=String(durations[id]);
   const motion=motions.find(m=>m.id===id);
   document.querySelectorAll('.motion-card').forEach(el=>{ el.classList.toggle('active',el.dataset.motion===id); el.setAttribute('aria-pressed',String(el.dataset.motion===id)); });
