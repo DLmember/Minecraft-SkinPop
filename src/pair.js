@@ -37,10 +37,11 @@ export function setPartner(viewer,account,outer=true){
 }
 export function posePair(viewer,phase){
   const {right,hearts}=viewer.pair;
-  // Reference gap 315px at 680px player height, converted to 32 model units.
-  const gap=315/680*32*.15;
+  // Average the projected front widths of both arms. Leave a quarter between them.
+  const armWidth=p=>p.skin.modelType==="slim"?3:4;
   const yaw=.43;
-  const halfWidth=player=>((player.skin.modelType==='slim'?7:8)+.25)*Math.cos(yaw)+2.25*Math.sin(yaw);
+  const gap=(armWidth(viewer.playerObject)+armWidth(right))*Math.cos(yaw)/8;
+  const halfWidth=p=>(4+armWidth(p))*Math.cos(yaw)+2*Math.sin(yaw);
   for(const [i,player] of [viewer.playerObject,right].entries()){
     const side=i?1:-1;
     player.position.set(side*(halfWidth(player)+gap/2),0,0);
