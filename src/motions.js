@@ -10,7 +10,7 @@ export const motions = [
   { id: 'spin', title: '全身旋转', subtitle: '平视 · 360°', caption: '全身水平旋转', camera: [0, 0, 63], target: [0, 0, 0] },
   { id: 'armspin', title: '旋转甩手', subtitle: '平视 · 双臂甩动', camera: [0, 0, 63], target: [0, 0, 0] },
   { id: 'head', title: '头部旋转', subtitle: '俯视 · 360°', caption: '斜上方俯视头部', camera: [14, 26, 23], target: [0, 12, 0] },
-  {id:'dance',title:'猪灵跳舞',subtitle:'正视 · 庆祝舞',camera:[0,0,63],target:[0,0,0]},
+  {id:'dance',title:'猪灵跳舞',subtitle:'斜俯视 · 庆祝舞',camera:[21,16,57],target:[0,0,0]},
   { id: 'walk', title: '行走', subtitle: '侧视 · 循环', caption: '斜侧方行走', camera: [36, 0, 58], target: [0, 0, 0] },
   { id: 'slash', title: '钻石剑跳劈', subtitle: '侧视 · 跳跃攻击', caption: '持钻石剑跳跃攻击', camera: [40, 3, 66], target: [0, 3, 0] },
   { id: 'waist', title: '扭腰', subtitle: '潜行 · 左右摆动', camera: [28, 0, 62], target: [0, 0, 0] },
