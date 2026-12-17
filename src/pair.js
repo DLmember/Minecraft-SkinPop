@@ -38,7 +38,7 @@ export function setPartner(viewer,account,outer=true){
 export function posePair(viewer,phase){
   const {right,hearts}=viewer.pair;
   // Reference gap 315px at 680px player height, converted to 32 model units.
-  const gap=315/680*32*.30;
+  const gap=315/680*32*.15;
   const yaw=.43;
   const halfWidth=player=>((player.skin.modelType==='slim'?7:8)+.25)*Math.cos(yaw)+2.25*Math.sin(yaw);
   for(const [i,player] of [viewer.playerObject,right].entries()){
