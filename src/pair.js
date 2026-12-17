@@ -38,7 +38,7 @@ export function setPartner(viewer,account,outer=true){
 export const isPair=id=>['hearts','hug','pat'].includes(id);
 export function posePair(viewer,phase,id){
   const {right,hearts}=viewer.pair;
-  right.skin.resetJoints();right.skin.head.position.z=0;
+  right.skin.resetJoints();right.skin.head.position.set(0,0,0);
   if(right.cape.parent!==right.skin.body){right.skin.body.add(right.cape);right.cape.position.set(0,6,-2.35);}
   for(const heart of hearts)heart.visible=id==='hearts';
   if(id==='hug')return embrace(viewer.playerObject,right,phase);
@@ -71,19 +71,21 @@ export function posePair(viewer,phase,id){
 }
 
 function embrace(left,right,t){
-  const squeeze=(1-Math.cos(t*Math.PI*2))/2;
+  const angle=t*Math.PI*2;
   for(const [n,p] of [left,right].entries()){
     const side=n?1:-1,s=p.skin;
-    p.position.set(side*(4.45-.62*squeeze),0,side*1.55);
+    p.position.set(side*2.95,0,side*2.55);
     p.rotation.y=-side*Math.PI/2;
-    s.head.rotation.set(.10+.06*squeeze,side*.12,side*.07);
-    s.head.position.z=-1.32;
-    s.body.rotation.x=.17;
-    s.body.position.z=1.15;
+    // Rest cheek to cheek on opposite shoulders; only the neck moves.
+    const rub=Math.sin(angle+n*.65);
+    s.head.position.set(2.18,.18*side*rub,.54);
+    s.head.rotation.set(.13+.048*rub,.10+.035*Math.cos(angle+n*.65),-.045+.035*rub);
+    s.body.rotation.x=.075;
+    s.body.position.z=.65;
     for(const [k,arm] of [s.leftArm,s.rightArm].entries()){
       const high=k===0;
-      arm.position.y=high?-2:-4.6;
-      arm.rotation.set(high?-1.48-.06*squeeze:-1.10-.08*squeeze,high?.14:-.14,0,'YXZ');
+      arm.position.y=high?-2.4:-4.8;
+      arm.rotation.set(high?-1.47:-1.13,high?-.32:-.42,0,'YXZ');
     }
   }
 }

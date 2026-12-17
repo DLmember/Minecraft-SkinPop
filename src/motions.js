@@ -19,7 +19,7 @@ export const motions = [
   { id: 'sit', title: '坐姿点头', subtitle: '侧视 · 线性点头', caption: '坐姿，每个循环匀速点头两次', camera: [36, -4, 58], target: [0, -4, 0] },
   { id: 'death', title: '死亡', subtitle: '倒地 · 消失 · 烟雾', caption: '受伤变红、侧倒、消失并出现原版烟雾', camera: [38, -3, 62], target: [0, -3, 0] },
   { id: 'revive', title: '复活', subtitle: '死亡倒放', caption: '倒放死亡动作：烟雾收拢、人物出现并起身', camera: [38, -3, 62], target: [0, -3, 0] },
-  {id:'hug',players:2,title:'拥抱',subtitle:'侧视 · 相拥',camera:[0,2,59],target:[0,0,0]},
+  {id:'hug',players:2,title:'拥抱',subtitle:'侧视 · 相拥',camera:[-17,6,57],target:[0,0,0]},
   {id:'pat',players:2,title:'摸头',subtitle:'鸭子坐 · 轻抚',camera:[-12,12,59],target:[0,-1,0]},
   {id:'hearts',players:2,title:'双人冒爱心',subtitle:'双人 · 像素爱心',camera:[0,10,80],target:[0,4,0]},
   { id: 'explode', title: '爆炸', subtitle: '膨胀 · 闪烁 · 爆炸', caption: '原地膨胀后爆炸', camera: [0, 0, 72], target: [0, 0, 0] },
