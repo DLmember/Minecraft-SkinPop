@@ -2,10 +2,10 @@ import {PlayerObject} from 'skinview3d';
 import {loadSkinToCanvas} from 'skinview-utils';
 import {CanvasTexture,NearestFilter,SRGBColorSpace,Mesh,MeshBasicMaterial,PlaneGeometry,Group} from 'three';
 
-function texture(canvas){
+function texture(canvas,colorSpace){
   const t=new CanvasTexture(canvas);
   t.magFilter=t.minFilter=NearestFilter;
-  t.colorSpace=SRGBColorSpace;
+  t.colorSpace=colorSpace;
   return t;
 }
 function heartMaterial(){
@@ -16,7 +16,7 @@ function heartMaterial(){
   ['03300330','35533221','35422221','32222211','03222110','00111100','00011000'].forEach((row,y)=>{
     [...row].forEach((c,x)=>{if(c!=='0'){ctx.fillStyle=palette[c];ctx.fillRect(x,y,1,1);}});
   });
-  return new MeshBasicMaterial({map:texture(canvas),alphaTest:.5,toneMapped:false});
+  return new MeshBasicMaterial({map:texture(canvas,SRGBColorSpace),alphaTest:.5,toneMapped:false});
 }
 export function setPartner(viewer,account,outer=true){
   if(!viewer.pair){
@@ -30,9 +30,11 @@ export function setPartner(viewer,account,outer=true){
   const {right}=viewer.pair;
   const canvas=document.createElement('canvas');
   loadSkinToCanvas(canvas,account.image);
-  right.skin.map?.dispose();right.skin.map=texture(canvas);
+  // Match SkinViewer's texture handling on both sides of the scene.
+  const colorSpace=viewer.playerObject.skin.map.colorSpace;
+  right.skin.map?.dispose();right.skin.map=texture(canvas,colorSpace);
   right.skin.modelType=account.model;right.skin.setOuterLayerVisible(outer);
-  right.cape.map?.dispose();right.cape.map=account.cape?texture(account.cape):null;
+  right.cape.map?.dispose();right.cape.map=account.cape?texture(account.cape,colorSpace):null;
   right.backEquipment=account.cape?'cape':null;
 }
 export const isPair=id=>['hearts','hug','pat'].includes(id);
