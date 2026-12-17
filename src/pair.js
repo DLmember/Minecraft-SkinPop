@@ -35,8 +35,14 @@ export function setPartner(viewer,account,outer=true){
   right.cape.map?.dispose();right.cape.map=account.cape?texture(account.cape):null;
   right.backEquipment=account.cape?'cape':null;
 }
-export function posePair(viewer,phase){
+export const isPair=id=>['hearts','hug','pat'].includes(id);
+export function posePair(viewer,phase,id){
   const {right,hearts}=viewer.pair;
+  right.skin.resetJoints();right.skin.head.position.z=0;
+  if(right.cape.parent!==right.skin.body){right.skin.body.add(right.cape);right.cape.position.set(0,6,-2.35);}
+  for(const heart of hearts)heart.visible=id==='hearts';
+  if(id==='hug')return embrace(viewer.playerObject,right,phase);
+  if(id==='pat')return pat(viewer.playerObject,right,phase);
   // Average the projected front widths of both arms. Leave a quarter between them.
   const armWidth=p=>p.skin.modelType==="slim"?3:4;
   const yaw=.43;
@@ -62,4 +68,41 @@ export function posePair(viewer,phase){
       h.quaternion.copy(viewer.camera.quaternion);
     });
   }
+}
+
+function embrace(left,right,t){
+  const squeeze=(1-Math.cos(t*Math.PI*2))/2;
+  for(const [n,p] of [left,right].entries()){
+    const side=n?1:-1,s=p.skin;
+    p.position.set(side*(4.45-.62*squeeze),0,side*1.55);
+    p.rotation.y=-side*Math.PI/2;
+    s.head.rotation.set(.10+.06*squeeze,side*.12,side*.07);
+    s.head.position.z=-1.32;
+    s.body.rotation.x=.17;
+    s.body.position.z=1.15;
+    for(const [k,arm] of [s.leftArm,s.rightArm].entries()){
+      const high=k===0;
+      arm.position.y=high?-2:-4.6;
+      arm.rotation.set(high?-1.48-.06*squeeze:-1.10-.08*squeeze,high?.14:-.14,0,'YXZ');
+    }
+  }
+}
+
+function pat(left,right,t){
+  const beat=t*Math.PI*4, lift=(1-Math.cos(beat))*.5;
+  const a=left.skin,b=right.skin;
+  left.position.set(-6.6,-10,0);left.rotation.y=.54;
+  for(const [leg,arm,side] of [[a.leftLeg,a.leftArm,1],[a.rightLeg,a.rightArm,-1]]){
+    leg.rotation.set(-Math.PI/2,side*.34,0,'YXZ');
+    arm.rotation.set(-.55,0,-side*.38,'XYZ');
+  }
+  a.head.rotation.set(-.57-.04*lift,.45,.035,'YXZ');
+  a.head.position.z=1.4;
+  right.position.set(8.8,0,0);right.rotation.y=-2.14;
+  b.body.rotation.x=.46;b.body.position.set(0,-8.4,1.5);
+  b.head.position.set(0,-1.8,2.4);b.head.rotation.set(.33,1.01,0);
+  for(const leg of [b.leftLeg,b.rightLeg]){leg.rotation.x=-.18;leg.position.z=-.8;}
+  for(const arm of [b.leftArm,b.rightArm]){arm.position.y=-4.4;arm.position.z=3.3;}
+  b.rightArm.rotation.x=-.24;
+  b.leftArm.rotation.set(-2.08-.095*lift,.31+.15*Math.sin(beat),0,'YXZ');
 }
