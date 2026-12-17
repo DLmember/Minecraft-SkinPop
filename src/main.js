@@ -1,4 +1,5 @@
 import './style.css';
+import {setPartner} from './pair.js';
 import { SkinViewer } from 'skinview3d';
 import { makeDemoSkin } from './demo.js';
 import capes from "./assets/capes.json";
@@ -39,8 +40,14 @@ let viewer, sword, lastTime=performance.now(), toastTimer, loadSequence=0;
 function toast(message) { $('#toast').textContent=message; $('#toast').hidden=false; clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('#toast').hidden=true,4500); }
 function accountStatus(message,error=false) { $('#account-status').classList.toggle('error',error); $('#account-status span:last-child').textContent=message; }
 function invalidate() { state.version++; updateGenerate(); if(!$('#gif-result').hidden) showLive(); }
-function effectiveModel() { return $('#model').value==='auto' ? state.detectedModel : $('#model').value; }
-function updateModelBadge() { $('#model-badge').textContent=`${viewer?.playerObject.skin.modelType==='slim'?'ALEX':'STEVE'} · ${$('#outer-layer').checked?'双层皮肤':'仅内层'}`; }
+function effectiveModel() { return state.motion==='hearts'||$('#model').value==='auto' ? state.detectedModel : $('#model').value; }
+function displayName(){return state.motion==='hearts'?state.name+' × '+(state.partner?.name||'示例玩家'):state.name;}
+function partnerOptions(){
+  const other=state.partner||{image:makeDemoSkin(),model:'default'};
+  return {...other,cape:$('#show-cape').checked?other.cape:null};
+}
+function syncPair(){setPartner(viewer,partnerOptions(),$('#outer-layer').checked);}
+function updateModelBadge() {if(state.motion==='hearts'){$('#model-badge').textContent='双人';return;} $('#model-badge').textContent=`${viewer?.playerObject.skin.modelType==='slim'?'ALEX':'STEVE'} · ${$('#outer-layer').checked?'双层皮肤':'仅内层'}`; }
 function updateGenerate() {
   const ready=state.resultUrl&&state.resultVersion===state.version;
   if(!state.busy){$('#generate span:nth-child(2)').textContent=ready?'下载 GIF':'生成 GIF';$('#generate').style.setProperty('--progress',ready?'100%':'0%');}
@@ -65,6 +72,9 @@ async function renderExport(options){
 $('#motion-count').textContent=`共 ${motions.length} 种动作`;
 $('#motion-grid').innerHTML=motions.map(m=>`<button class="motion-card ${m.id==='spin'?'active':''}" data-motion="${m.id}" aria-pressed="${m.id==='spin'}"><span class="motion-check">✓</span>${motionIllustration(m.id)}<strong>${m.title}</strong><small>${m.subtitle}</small></button>`).join('');
 
+const pairCard=$('[data-motion="hearts"]');
+$('#motion-grid').append(pairCard);
+pairCard.insertAdjacentHTML('beforebegin','<div class="motion-category">双人动作</div>');
 try {
   const stage=$('#stage');
   viewer=new SkinViewer({ canvas:$('#skin-canvas'), width:stage.clientWidth, height:stage.clientHeight, pixelRatio:Math.min(devicePixelRatio,2), skin:state.skin, model:'default', fov:40, renderPaused:true, preserveDrawingBuffer:true });
@@ -93,8 +103,17 @@ try {
 updateGenerate(); updatePause();
 
 function selectMotion(id) {
-  if(state.busy || !viewer) return;
+  if(state.busy || state.querying || !viewer) return;
   state.motion=id; state.phase=0;
+  const pair=id==='hearts';
+  $('#partner-field').hidden=!pair;
+  $('label[for="username"]').textContent=pair?'左侧玩家':'Minecraft 正版账号名称';
+  $('label[for="skin-file"]').hidden=pair;
+  $('#model').parentElement.hidden=pair;
+  if(pair){viewer.playerObject.skin.modelType=state.detectedModel;syncPair();}
+  else viewer.playerObject.skin.modelType=effectiveModel();
+  $('#player-name').textContent=displayName();
+  updateModelBadge();
   $('#duration').value=String(durations[id]);
   const motion=motions.find(m=>m.id===id);
   document.querySelectorAll('.motion-card').forEach(el=>{ el.classList.toggle('active',el.dataset.motion===id); el.setAttribute('aria-pressed',String(el.dataset.motion===id)); });
@@ -115,7 +134,7 @@ function showLive() {
   $('#ground-shadow').hidden=['head','death','revive','explode'].includes(state.motion);
   $('.playback-controls').hidden=false; $('#download').hidden=true; $('.loop-badge').hidden=false;
   $('#preview-status').textContent='LIVE PREVIEW'; $('#preview-hint').textContent='拖动旋转视角 · 滚轮缩放';
-  $('#player-name').textContent=state.name;
+  $('#player-name').textContent=displayName();
   setStageBackground(state.background);
   updateModelBadge();
 }
@@ -140,23 +159,30 @@ $('#account-form').addEventListener('submit',async event=>{
   event.preventDefault(); if(state.busy || state.querying || !viewer)return;
   const name=$('#username').value.trim();
   if(!/^[A-Za-z0-9_]{1,16}$/.test(name)){accountStatus('请输入 1–16 位字母、数字或下划线组成的游戏名。',true);$('#username').focus();return;}
+  const second=state.motion==='hearts'?$('#partner-name').value.trim():null;
+  if(second!==null&&!/^[A-Za-z0-9_]{1,16}$/.test(second)){accountStatus('请输入右侧玩家的游戏名。',true);$('#partner-name').focus();return;}
   const sequence=++loadSequence;
   state.querying=true; $('#lookup').disabled=true; $('#lookup span:nth-child(2)').textContent='正在获取皮肤…'; updateGenerate();
   accountStatus('正在查询皮肤，自动选择可用服务…');
   try {
-    const account=await lookupAccount(name);
+    const load=async (username,side)=>{
+      try{const a=await lookupAccount(username);a.cape=await accountCape(a).catch(()=>{a.capeFailed=true;return null;});return a;}
+      catch(e){throw new Error(side+e.message);}
+    };
+    const [account,partner]=await Promise.all([load(name,second?'左侧玩家：':''),second?load(second,'右侧玩家：'):null]);
     const image=account.image;
     if(sequence!==loadSequence)return;
-    let capeFailed=false;
-    const cape=await accountCape(account).catch(()=>{capeFailed=true;return null;});
+    const {cape,capeFailed}=account;
+    state.partner=partner;
+    if(state.motion==='hearts')syncPair();
     if(sequence!==loadSequence)return;
     viewer.loadSkin(image,{model:account.model});
     state.accountCape=cape;
     refreshCape();
     state.skin=image; state.detectedModel=account.model; state.name=account.name;
     $('#model').value='auto'; viewer.playerObject.skin.setOuterLayerVisible($('#outer-layer').checked);
-    $('#player-name').textContent=account.name; updateModelBadge(); invalidate();
-    accountStatus(`已加载 ${account.name} · ${account.source} · ${capeFailed?'披风查询失败':cape?'已读取账号披风':'账号未显示披风'}`); toast('皮肤已加载。');
+    $('#player-name').textContent=displayName(); updateModelBadge(); invalidate();
+    accountStatus(partner?'已加载 '+account.name+' 和 '+partner.name:`已加载 ${account.name} · ${account.source} · ${capeFailed?'披风查询失败':cape?'已读取账号披风':'账号未显示披风'}`); toast('皮肤已加载。');
   } catch(error) { if(sequence===loadSequence)accountStatus(error.message,true); }
   finally { if(sequence===loadSequence){state.querying=false;$('#lookup').disabled=false;$('#lookup span:nth-child(2)').textContent='获取皮肤';updateGenerate();} }
 });
@@ -169,11 +195,11 @@ $('#skin-file').addEventListener('change',async event=>{
     const image=await loadSkinImage(file);
     if(sequence!==loadSequence)return;
     viewer.loadSkin(image,{model:'auto-detect'});
-    state.accountCape=null;refreshCape();
+    state.partner=null;state.accountCape=null;refreshCape();
     state.skin=image; state.detectedModel=viewer.playerObject.skin.modelType;
     state.name=file.name.replace(/\.png$/i,'').slice(0,30) || '我的皮肤'; $('#model').value='auto';
     viewer.playerObject.skin.setOuterLayerVisible($('#outer-layer').checked);
-    $('#player-name').textContent=state.name; updateModelBadge(); invalidate();
+    $('#player-name').textContent=displayName(); updateModelBadge(); invalidate();
     accountStatus('本地皮肤已加载 · 可以手动调整手臂模型'); toast('本地皮肤已加载。');
   } catch(error) {if(sequence===loadSequence)accountStatus(error.message,true);}
   finally {event.target.value=''; if(sequence===loadSequence){state.querying=false;$('#lookup').disabled=false;$('#lookup span:nth-child(2)').textContent='获取皮肤';updateGenerate();}}
@@ -182,6 +208,7 @@ const capeChoice=$('#cape-choice');
 for(const [i,cape] of capes.entries())capeChoice.add(new Option(cape.name,String(i)));
 let capeRevision=0;
 async function refreshCape(){
+  if(viewer&&state.motion==='hearts')syncPair();
   const rev=++capeRevision;
   const enabled=$('#show-cape').checked;
   $('#cape-row').hidden=!enabled;
@@ -199,7 +226,7 @@ async function refreshCape(){
 capeChoice.addEventListener('change',refreshCape);
 $('#show-cape').addEventListener('change',refreshCape);
 $('#model').addEventListener('change',()=>{if(!viewer)return;viewer.playerObject.skin.modelType=effectiveModel();updateModelBadge();invalidate();});
-$('#outer-layer').addEventListener('change',()=>{if(!viewer)return;viewer.playerObject.skin.setOuterLayerVisible($('#outer-layer').checked);updateModelBadge();invalidate();});
+$('#outer-layer').addEventListener('change',()=>{if(!viewer)return;if(state.motion==='hearts')syncPair();viewer.playerObject.skin.setOuterLayerVisible($('#outer-layer').checked);updateModelBadge();invalidate();});
 document.querySelectorAll('.swatch').forEach(button=>button.addEventListener('click',()=>{
   if(state.busy)return;
   state.background=button.dataset.color;
@@ -239,6 +266,9 @@ mobileLayout.addEventListener('change',arrangeLayout);arrangeLayout();
 let exportController;
 $('#generate').addEventListener('click',async()=>{
   if(!viewer || state.busy || state.querying)return;
+  if(state.motion==='hearts'&&(!state.partner||$('#username').value.trim().toLowerCase()!==state.name.toLowerCase()||$('#partner-name').value.trim().toLowerCase()!==state.partner.name.toLowerCase())){
+    toast('请先输入两位玩家的名字并获取皮肤。');$('#account-form').requestSubmit();return;
+  }
   if(state.resultUrl&&state.resultVersion===state.version){$('#download').click();return;}
   state.busy=true; document.body.classList.add('busy');showLive();
   // Disable actual controls as well as pointer input, including keyboard navigation.
@@ -253,13 +283,13 @@ $('#generate').addEventListener('click',async()=>{
   const size=Number($('#resolution').value),fps=Number($('#fps').value),duration=durations[state.motion];
   const version=state.version;
   try {
-    const blob=await exportGif({skin:state.skin,cape:state.cape,model:effectiveModel(),outer:$('#outer-layer').checked,motion:state.motion,background:state.background,size,fps,duration,camera:viewer.camera,signal:exportController.signal,onProgress:(value,label)=>{$('#generate').style.setProperty('--progress',value+'%');$('#generate span:nth-child(2)').textContent=`${label} · ${value}%`;$('#progress').value=value;$('#progress-label').textContent=`${label} · ${value}%`;}});
+    const blob=await exportGif({skin:state.skin,partner:partnerOptions(),cape:state.cape,model:effectiveModel(),outer:$('#outer-layer').checked,motion:state.motion,background:state.background,size,fps,duration,camera:viewer.camera,signal:exportController.signal,onProgress:(value,label)=>{$('#generate').style.setProperty('--progress',value+'%');$('#generate span:nth-child(2)').textContent=`${label} · ${value}%`;$('#progress').value=value;$('#progress-label').textContent=`${label} · ${value}%`;}});
     if(state.resultUrl)URL.revokeObjectURL(state.resultUrl);
     state.resultUrl=URL.createObjectURL(blob);state.resultVersion=version;
     const timing=motionTiming(state.motion,fps,duration);
-    state.resultMeta={size,fps,frames:timing.frames,duration:timing.duration,bytes:blob.size>1048576?`${(blob.size/1048576).toFixed(1)} MB`:`${Math.round(blob.size/1024)} KB`,background:state.background,name:state.name,modelBadge:$('#model-badge').textContent};
+    state.resultMeta={size,fps,frames:timing.frames,duration:timing.duration,bytes:blob.size>1048576?`${(blob.size/1048576).toFixed(1)} MB`:`${Math.round(blob.size/1024)} KB`,background:state.background,name:displayName(),modelBadge:$('#model-badge').textContent};
     $('#gif-result').src=state.resultUrl;$('#download').href=state.resultUrl;
-    $('#download').download=`SkinPop-${state.name.replace(/[^a-zA-Z0-9_\u4e00-\u9fa5-]/g,'_')}-${state.motion}.gif`;
+    $('#download').download=`SkinPop-${displayName().replace(/[^a-zA-Z0-9_\u4e00-\u9fa5-]/g,'_')}-${state.motion}.gif`;
     $('#gif-tab').disabled=false;showResult();toast('GIF 已生成，可以下载。');
   } catch(error) {if(error.name==='AbortError')toast('已取消生成。');else{toast(error.message || '生成失败，请降低尺寸后重试。');console.error(error);}}
   finally {
@@ -276,12 +306,12 @@ $('#download-all').addEventListener('click',async()=>{
   state.busy=true;document.body.classList.add('busy');
   const controls=[...document.querySelectorAll('.settings input,.settings select,.settings button,.motion-card,#reset-view,#pause,#download-all')];controls.forEach(el=>el.disabled=true);viewer.controls.enabled=false;
   $('#cancel-export').hidden=false;$('#cancel-export').disabled=false;$('#export-progress').hidden=false;$('#progress').value=0;$('#progress-label').textContent='准备批量生成…';
-  state.batchController=new AbortController();const files={};const wanted=motions;
+  state.batchController=new AbortController();const files={};const wanted=motions.filter(m=>m.players!==2||state.partner);
   const signal=state.batchController.signal;
   const checkAbort=()=>{if(signal.aborted)throw new DOMException('生成已取消','AbortError');};
-  const settings={skin:state.skin,cape:state.cape,model:effectiveModel(),outer:$('#outer-layer').checked,background:state.background,size:Number($('#resolution').value),fps:Number($('#fps').value)};
+  const settings={skin:state.skin,partner:partnerOptions(),cape:state.cape,model:effectiveModel(),outer:$('#outer-layer').checked,background:state.background,size:Number($('#resolution').value),fps:Number($('#fps').value)};
   const batchDurations={...durations};
-  const prefix=`SkinPop-${state.name.replace(/[^a-zA-Z0-9_\u4e00-\u9fa5-]/g,'_')}`;
+  const prefix=`SkinPop-${displayName().replace(/[^a-zA-Z0-9_\u4e00-\u9fa5-]/g,'_')}`;
   $('#zip-download').hidden=true;
   try {
     for(let i=0;i<wanted.length;i++){

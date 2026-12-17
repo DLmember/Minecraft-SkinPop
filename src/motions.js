@@ -1,3 +1,4 @@
+import {posePair} from './pair.js';
 import { Group, BoxGeometry, Mesh, MeshStandardMaterial } from 'three';
 import swordPixels from './assets/diamond_sword.json';
 import { resetEffects, applyDeath, applyExplosion } from './effects.js';
@@ -18,6 +19,7 @@ export const motions = [
   { id: 'sit', title: '坐姿点头', subtitle: '侧视 · 线性点头', caption: '坐姿，每个循环匀速点头两次', camera: [36, -4, 58], target: [0, -4, 0] },
   { id: 'death', title: '死亡', subtitle: '倒地 · 消失 · 烟雾', caption: '受伤变红、侧倒、消失并出现原版烟雾', camera: [38, -3, 62], target: [0, -3, 0] },
   { id: 'revive', title: '复活', subtitle: '死亡倒放', caption: '倒放死亡动作：烟雾收拢、人物出现并起身', camera: [38, -3, 62], target: [0, -3, 0] },
+  {id:'hearts',players:2,title:'双人冒爱心',subtitle:'双人 · 像素爱心',camera:[0,10,80],target:[0,4,0]},
   { id: 'explode', title: '爆炸', subtitle: '膨胀 · 闪烁 · 爆炸', caption: '原地膨胀后爆炸', camera: [0, 0, 72], target: [0, 0, 0] },
 ];
 
@@ -72,6 +74,8 @@ export function applyPose(viewer, sword, id, phase) {
   for (const part of [skin.body,skin.leftArm,skin.rightArm,skin.leftLeg,skin.rightLeg]) part.visible = id !== 'head';
   sword.visible = id === 'slash';
   sword.position.x = skin.modelType === 'slim' ? -.5 : -1;
+  if(viewer.pair)viewer.pair.group.visible=id==='hearts';
+  if(id==='hearts' && viewer.pair){posePair(viewer,phase);return;}
   const angle = phase * TAU;
   if(id==='waist'){applyWaist(skin,phase);return;}
   if(id==='eat'){applyEating(viewer,phase);return;}
@@ -146,6 +150,7 @@ export function applyPose(viewer, sword, id, phase) {
 export function motionIllustration(id) {
   const person = `<g shape-rendering="crispEdges"><path fill="#6d91bf" d="M24 8h16v15H24z"/><path fill="#b3d0ef" d="M24 11h13v11H24z"/><path fill="#577ba8" d="M27 15h2v2h-2zm7 0h2v2h-2z"/><path fill="#8bb9e8" d="M24 24h15v16H24z"/><path fill="#6d91bf" d="M24 40h6v13h-6zm9 0h6v13h-6z"/><path fill="#a5c8ed" d="M18 24h5v16h-5zm22 0h5v16h-5z"/></g>`;
   const drawings = {
+    hearts: '<g transform="translate(-6 10) scale(.75)">'+person+'</g><g transform="translate(24 10) scale(.75)">'+person+'</g><path fill="#ed6679" d="M24 6h6v3h5V6h6v9h-3v3h-3v3h-5v-3h-3v-3h-3z"/>',
     sit: `<g transform="translate(0 3)">${person}</g><path d="M24 43h20v6H24z" fill="#6d91bf"/><path d="m49 13 3-3 3 3m-3-3v12m-3-3 3 3 3-3" stroke="#9ab9de" stroke-width="2"/>`,
     waist: person + '<path d="M9 34h10m-4-4 4 4-4 4m32-4h10m-4-4 4 4-4 4" fill="none" stroke="#8eafd5" stroke-width="2"/>',
     eat: person + '<path d="M40 23h5v-3h5v3h5v4h2v9h-3v3H43v-3h-3z" fill="#d75959"/><path d="M47 18h3v5h-3z" fill="#7f674b"/><path d="M49 17h6v3h-6z" fill="#8ab98c"/><path d="M43 26h3v6h-3z" fill="#f4aaa2"/>',
