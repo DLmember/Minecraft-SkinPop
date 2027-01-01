@@ -12,6 +12,7 @@ export const motions = [
   { id: 'armspin', title: '旋转甩手', subtitle: '平视 · 双臂甩动', camera: [0, 0, 63], target: [0, 0, 0] },
   { id: 'head', title: '头部旋转', subtitle: '俯视 · 360°', caption: '斜上方俯视头部', camera: [14, 26, 23], target: [0, 12, 0] },
   {id:'dance',title:'猪灵跳舞',subtitle:'斜俯视 · 庆祝舞',camera:[21,16,57],target:[0,0,0]},
+  { id: 'sprint', title: '飞奔', subtitle: '斜俯视 · 疾跑', caption: '双臂后伸飞奔', camera: [43, 31, 36], target: [0, 0, 0] },
   { id: 'walk', title: '行走', subtitle: '侧视 · 循环', caption: '斜侧方行走', camera: [36, 0, 58], target: [0, 0, 0] },
   { id: 'slash', title: '钻石剑跳劈', subtitle: '侧视 · 跳跃攻击', caption: '持钻石剑跳跃攻击', camera: [40, 3, 66], target: [0, 3, 0] },
   { id: 'waist', title: '扭腰', subtitle: '潜行 · 左右摆动', camera: [28, 0, 62], target: [0, 0, 0] },
@@ -97,7 +98,8 @@ export function applyPose(viewer, sword, id, phase) {
     player.position.y=-16;
     skin.body.scale.set(.75,7/12,.875);
     skin.body.position.set(0,-2.5,.09258);
-    player.cape.scale.y=.72;
+    player.cape.scale.y=.73;
+    player.cape.rotation.x=.24;
     for(const side of [-1,1]){
       const arm=side<0?skin.rightArm:skin.leftArm;
       arm.rotation.z=side*tilt;
@@ -157,6 +159,23 @@ export function applyPose(viewer, sword, id, phase) {
     player.position.y = -16*(1-player.scale.y);
     return;
   }
+  if (id === 'sprint') {
+    // One left/right stride per 200 ms, arms held behind the shoulders.
+    const stride=Math.sin(angle), lift=stride*stride;
+    const lean=.48, forward=Math.sin(lean), up=Math.cos(lean);
+    skin.body.rotation.x=lean;
+    skin.body.position.set(0,-12+6*up,6*forward);
+    skin.head.position.set(0,-12+12*up,12*forward);
+    for(const arm of [skin.leftArm,skin.rightArm]){
+      arm.position.set(arm.position.x,-12+10*up,10*forward);
+      arm.rotation.x=Math.PI/2+.04*lift;
+    }
+    skin.leftLeg.rotation.x=-.91*stride;
+    skin.rightLeg.rotation.x=.91*stride;
+    player.cape.rotation.x=1.30+.09*Math.sin(2*angle-.7);
+    player.position.y=2.1*lift;
+    return;
+  }
   if (id === 'walk') {
     const stride = Math.sin(angle * 2);
     skin.rightArm.rotation.x = stride * .65;
@@ -213,6 +232,7 @@ export function motionIllustration(id) {
     doll: '<rect x="17" y="5" width="30" height="30" fill="#edbc96"/><path fill="#81573f" d="M17 5h30v9H17z"/><path fill="#465673" d="M22 20h5v5h-5zm15 0h5v5h-5z"/><path fill="#57bec9" d="M20 35h24l6 13H14z"/><path fill="#6285c9" d="M12 46h16v12H12zm24 0h16v12H36z"/>',
     spin: person + '<path d="M13 40c-15 11 45 18 45 2m-5-2 5 2-3 5" fill="none" stroke="#a8c4e8" stroke-width="2"/>',
     head: '<g transform="translate(5 2)"><path d="m12 17 19-10 19 10-19 10z" fill="#c5dcf4"/><path d="m12 17 19 10v24L12 41z" fill="#a2c3e9"/><path d="m31 27 19-10v24L31 51z" fill="#769dcf"/><path d="M18 29v5m8-1v5" stroke="#547ca9" stroke-width="3"/></g><path d="M9 39c-8 13 42 19 49 7m-4-1 4 1-1 4" fill="none" stroke="#a8c4e8" stroke-width="2"/>',
+    sprint: '<g transform="rotate(-24 32 30)">'+person+'</g><path d="M42 21h20M46 29h12M42 37h19" stroke="#71b4da" stroke-width="3"/>',
     walk: `<g transform="rotate(-6 32 30)">${person}</g><path d="m10 28 5-1m-8 7h7m36 8 5 2" stroke="#b4cce9" stroke-width="2"/>`,
     slash: `<g transform="translate(-3 1) rotate(-12 32 30)">${person}</g><path d="m43 28 12-19 4 3-12 19-4 1-3-3z" fill="#79c8cc"/><path d="m43 25 6 4m-8 1-3 5" stroke="#6098a5" stroke-width="3"/><path d="m52 3 2-3m8 10h3" stroke="#b6cde9" stroke-width="2"/>`,
     sneak: `<g transform="translate(0 9) scale(1 .8)">${person}</g><path d="m12 18 0 9m-3-3 3 4 3-4m34-6v9m-3-3 3 4 3-4" stroke="#adc8e9" stroke-width="2"/><rect x="20" y="49" width="25" height="10" rx="3" fill="#e6eef9"/><text x="32.5" y="56.5" text-anchor="middle" fill="#8da8cc" font-family="sans-serif" font-size="6">SHIFT</text>`,

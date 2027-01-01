@@ -8,7 +8,7 @@ import { motions, createSword, applyPose, configureCamera, motionIllustration } 
 import { exportGif } from './export.js';
 import { zipSync } from 'fflate';
 import { prepareEffects } from './effects.js';
-import { motionTiming, loadDurations, saveDurations, usesBpm, loadFrameRate, saveFrameRate } from './timing.js';
+import { DEFAULT_DURATIONS, motionTiming, loadDurations, saveDurations, usesBpm, loadFrameRate, saveFrameRate } from './timing.js';
 
 const $ = selector => document.querySelector(selector);
 const icons = {
@@ -115,8 +115,8 @@ function selectMotion(id) {
   $('#player-name').textContent=displayName();
   updateModelBadge();
   $('#dance-speed')?.remove();
-  if(id==='dance'){
-    const speed=new Option('原版速度 · 1.885 秒',String(Math.PI*.6));
+  if(id==='dance'||id==='sprint'){
+    const speed=new Option(id==='sprint'?'参考速度 · 0.2 秒':'原版速度 · 1.885 秒',String(DEFAULT_DURATIONS[id]));
     speed.id='dance-speed';$('#duration').add(speed);
   }
   $('#duration').value=String(durations[id]);
