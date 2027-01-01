@@ -8,6 +8,7 @@ import { resetEating, applyEating } from './eating.js';
 
 export const motions = [
   { id: 'spin', title: '全身旋转', subtitle: '平视 · 360°', caption: '全身水平旋转', camera: [0, 0, 63], target: [0, 0, 0] },
+  { id: 'doll', title: '玩偶', subtitle: '俯视 · 坐姿旋转', caption: '玩偶旋转', camera: [0, 19, 60], target: [0, 0, 0] },
   { id: 'armspin', title: '旋转甩手', subtitle: '平视 · 双臂甩动', camera: [0, 0, 63], target: [0, 0, 0] },
   { id: 'head', title: '头部旋转', subtitle: '俯视 · 360°', caption: '斜上方俯视头部', camera: [14, 26, 23], target: [0, 12, 0] },
   {id:'dance',title:'猪灵跳舞',subtitle:'斜俯视 · 庆祝舞',camera:[21,16,57],target:[0,0,0]},
@@ -68,6 +69,8 @@ export function applyPose(viewer, sword, id, phase) {
   }
   player.cape.rotation.x=.16+(id==='walk'?.12*(1-Math.cos(phase*Math.PI*4)):0);
   skin.resetJoints();
+  for(const part of skin.getBodyParts())part.scale.setScalar(1);
+  player.cape.scale.setScalar(1);
   skin.head.rotation.order='XYZ';
   for(const arm of [skin.leftArm,skin.rightArm])arm.rotation.order='XYZ';
   for(const leg of [skin.leftLeg,skin.rightLeg]){
@@ -85,6 +88,31 @@ export function applyPose(viewer, sword, id, phase) {
   if(viewer.pair)viewer.pair.group.visible=isPair(id);
   if(isPair(id) && viewer.pair){posePair(viewer,phase,id);return;}
   const angle = phase * TAU;
+  if(id==='doll'){
+    // Seated doll dimensions (Kaleidoscope Doll Workshop, Li Suchen).
+    // Positions below are cube centers; skinview joints sit off-center.
+    const slim=skin.modelType==='slim', tilt=Math.PI/8;
+    player.rotation.y=angle;
+    player.scale.setScalar(2);
+    player.position.y=-16;
+    skin.body.scale.set(.75,7/12,.875);
+    skin.body.position.set(0,-2.5,.09258);
+    player.cape.scale.y=.72;
+    for(const side of [-1,1]){
+      const arm=side<0?skin.rightArm:skin.leftArm;
+      arm.rotation.z=side*tilt;
+      arm.scale.set(slim?2/3:.625,.5,.625);
+      const dx=(slim?.5:1)*arm.scale.x;
+      arm.position.set(side*((slim?3.837:3.606)-dx*Math.cos(tilt)-2*Math.sin(tilt)),
+        (slim?3.5175:3.4218)-6-dx*Math.sin(tilt)+2*Math.cos(tilt),.04258);
+      const leg=side<0?skin.rightLeg:skin.leftLeg;
+      leg.scale.set(.625,5.5/12,.625);
+      leg.rotation.set(-Math.PI/2,side*tilt,0,'YXZ');
+      leg.position.set(side*((side<0?2.583:2.505)-2.75*Math.sin(tilt)),-4.75,
+        (side<0?3.77:3.634)-2.75*Math.cos(tilt));
+    }
+    return;
+  }
   if(id==='dance'){
     // Java 26.2 celebration, mapped from downward Y to the viewer's upward Y.
     const beat=Math.sin(4*angle);
@@ -182,6 +210,7 @@ export function motionIllustration(id) {
     squash: `<g transform="translate(0 22) scale(1 .6)">${person}</g><path d="M9 15v32m-3-29 3-3 3 3m-6 26 3 3 3-3" stroke="#9ab9de" stroke-width="2"/>`,
     dance: '<g transform="translate(2 0) rotate(-4 32 25)">'+person+'</g><path d="M6 32l17-6m18 0 17 6" stroke="#79a5d9" stroke-width="7"/><path d="M8 19V9l8-2v9M50 15V6l7 3" fill="none" stroke="#69bfc4" stroke-width="3"/><circle cx="6" cy="19" r="3" fill="#69bfc4"/><circle cx="48" cy="15" r="3" fill="#69bfc4"/>',
     armspin: person + '<path d="M8 31l7-11 6 5m24 0 6-5 7 11" fill="none" stroke="#789cc9" stroke-width="4"/><path d="M7 46q24 15 51-1l-4 6" fill="none" stroke="#a8c4e8" stroke-width="2"/>',
+    doll: '<rect x="17" y="5" width="30" height="30" fill="#edbc96"/><path fill="#81573f" d="M17 5h30v9H17z"/><path fill="#465673" d="M22 20h5v5h-5zm15 0h5v5h-5z"/><path fill="#57bec9" d="M20 35h24l6 13H14z"/><path fill="#6285c9" d="M12 46h16v12H12zm24 0h16v12H36z"/>',
     spin: person + '<path d="M13 40c-15 11 45 18 45 2m-5-2 5 2-3 5" fill="none" stroke="#a8c4e8" stroke-width="2"/>',
     head: '<g transform="translate(5 2)"><path d="m12 17 19-10 19 10-19 10z" fill="#c5dcf4"/><path d="m12 17 19 10v24L12 41z" fill="#a2c3e9"/><path d="m31 27 19-10v24L31 51z" fill="#769dcf"/><path d="M18 29v5m8-1v5" stroke="#547ca9" stroke-width="3"/></g><path d="M9 39c-8 13 42 19 49 7m-4-1 4 1-1 4" fill="none" stroke="#a8c4e8" stroke-width="2"/>',
     walk: `<g transform="rotate(-6 32 30)">${person}</g><path d="m10 28 5-1m-8 7h7m36 8 5 2" stroke="#b4cce9" stroke-width="2"/>`,
