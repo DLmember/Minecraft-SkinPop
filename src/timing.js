@@ -47,7 +47,7 @@ export function motionTiming(motion,fps,duration){
   const seconds=ticks/100;
   // Store each held sneak pose once; delays preserve the rapid two-pose motion
   // without sub-20 ms GIF delays that browsers may stretch at the 0.5 s setting.
-  const frames=motion==='sneak'?SNEAK_REPEATS*2:Math.max(2,Math.min(Math.floor(ticks/2),Math.round(Math.min(fps,50)*seconds)));
+  const frames=motion==='sprint'?6:motion==='sneak'?SNEAK_REPEATS*2:Math.max(2,Math.min(Math.floor(ticks/2),Math.round(Math.min(fps,50)*seconds)));
   // GIF stores centiseconds: distribute rounding across frames to preserve 0.5 s
   // at 25 FPS (13 frames), instead of rounding every frame up to 40 ms.
   const delays=Array.from({length:frames},(_,i)=>(Math.round((i+1)*ticks/frames)-Math.round(i*ticks/frames))*10);

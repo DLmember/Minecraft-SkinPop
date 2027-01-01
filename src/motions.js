@@ -161,7 +161,10 @@ export function applyPose(viewer, sword, id, phase) {
   }
   if (id === 'sprint') {
     // One left/right stride per 200 ms, arms held behind the shoulders.
-    const stride=Math.sin(angle), lift=stride*stride;
+    // Hold each extended stride for two frames; never interpolate the legs.
+    const step=phase%1;
+    const stride=step<.15?0:step<.5?-1:step<.65?0:1;
+    const lift=Math.abs(stride);
     const lean=.48, forward=Math.sin(lean), up=Math.cos(lean);
     skin.body.rotation.x=lean;
     skin.body.position.set(0,-12+6*up,6*forward);
@@ -172,7 +175,7 @@ export function applyPose(viewer, sword, id, phase) {
     }
     skin.leftLeg.rotation.x=-.91*stride;
     skin.rightLeg.rotation.x=.91*stride;
-    player.cape.rotation.x=1.30+.09*Math.sin(2*angle-.7);
+    // The cape inherits the torso tilt and keeps its normal local angle.
     player.position.y=2.1*lift;
     return;
   }

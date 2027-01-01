@@ -58,7 +58,7 @@ function updateTimingControls(){
   $('#bpm').value=String(Number((120/durations[state.motion]).toFixed(1)));
   $('#bpm').disabled=state.busy;
   const fast=state.motion==='sneak';
-  $('#fps').disabled=state.busy||fast;
+  $('#fps').disabled=state.busy||fast||state.motion==='sprint';
   $('#duration').disabled=state.busy;
   $('#timing-note').hidden=!fast;
 }
