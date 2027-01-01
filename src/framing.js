@@ -24,6 +24,18 @@ export function fitExportCamera(viewer, sword, motion, frames) {
   const center = bounds.getCenter(new Vector3());
   const tangent = Math.tan(viewer.camera.fov * Math.PI / 360);
   const usable = .97;
+  if(motion==='sprint'){
+    // Center the perspective frustum on the nearest extremes, not the world box.
+    for(const axis of ['x','y']){
+      const slope=tangent*usable*(axis==='x'?viewer.camera.aspect:1);
+      let lo=Infinity,hi=-Infinity;
+      for(const p of points){
+        lo=Math.min(lo,p[axis]-p.z*slope);
+        hi=Math.max(hi,p[axis]+p.z*slope);
+      }
+      center[axis]=(lo+hi)/2;
+    }
+  }
   let distance = -Infinity;
   for (const p of points) distance = Math.max(distance, p.z + Math.abs(p.y-center.y)/(tangent*usable), p.z + Math.abs(p.x-center.x)/(tangent*viewer.camera.aspect*usable));
   viewer.camera.position.set(center.x,center.y,distance).applyQuaternion(viewer.camera.quaternion);

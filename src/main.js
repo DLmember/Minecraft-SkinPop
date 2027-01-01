@@ -322,7 +322,7 @@ $('#download-all').addEventListener('click',async()=>{
     for(let i=0;i<wanted.length;i++){
       checkAbort();
       const motion=wanted[i],camera=viewer.camera.clone();
-      camera.position.set(...motion.camera);camera.lookAt(...motion.target);
+      camera.fov=motion.fov??40;camera.position.set(...motion.camera);camera.lookAt(...motion.target);
       const bytes=await renderExport({...settings,motion:motion.id,duration:batchDurations[motion.id],camera,signal,onProgress:(value,label)=>{$('#progress').value=Math.round((i*100+value)/wanted.length);$('#progress-label').textContent=`${i+1}/${wanted.length} · ${motion.title} · ${label}`;}});
       checkAbort();files[`${String(i+1).padStart(2,'0')}-${motion.title}-${motion.id}.gif`]=bytes;
     }

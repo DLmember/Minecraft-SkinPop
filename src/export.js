@@ -13,7 +13,7 @@ export async function exportGif({ skin, cape, partner, model, outer, motion, bac
   try {
     checkAbort();
     const transparent=background==='transparent';
-    viewer=new SkinViewer({width:size,height:size,pixelRatio:1,renderPaused:true,preserveDrawingBuffer:true,enableControls:false,fov:40,skin,model});
+    viewer=new SkinViewer({width:size,height:size,pixelRatio:1,renderPaused:true,preserveDrawingBuffer:true,enableControls:false,fov:camera.fov,skin,model});
     if(isPair(motion))setPartner(viewer,partner,outer);
     if(cape)await viewer.loadCape(cape);
     viewer.playerObject.skin.setOuterLayerVisible(outer);viewer.camera.quaternion.copy(camera.quaternion);
